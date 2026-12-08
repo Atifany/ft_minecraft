@@ -34,6 +34,11 @@ int main()
 	if (initGLAD(window))
 		return (-1);
 
+	// Get actual framebuffer size (important for Retina/high-DPI displays where
+	// the framebuffer pixel size can differ from the window point size)
+	int fbWidth, fbHeight;
+	glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
+
 	// enable depth testing
 	glEnable(GL_DEPTH_TEST);
 	// cull back faces
@@ -62,7 +67,8 @@ int main()
 	int mvpLoc = glGetUniformLocation(shader->ID, "mvp");
 
 	// Projection matrix shouldn't change each frame so its set before the main loop
-	projection = glm::perspective(glm::radians(45.0f), (float)(SRC_WIDTH) / (float)(SRC_HEIGHT), 0.1f, (float)(CHUNK_RENDER_DIST * CHUNK_SIZE));
+	// Use actual framebuffer aspect ratio to match the viewport
+	projection = glm::perspective(glm::radians(45.0f), (float)fbWidth / (float)fbHeight, 0.1f, (float)(CHUNK_RENDER_DIST * CHUNK_SIZE));
 	
 	Camera *camera = new Camera();
 	Input *input = new Input();
@@ -197,7 +203,7 @@ GLFWwindow* initGLFW()
 		return (NULL);
 	}
 	glfwMakeContextCurrent(window);
-	glfwSwapInterval(0);			// Vsync
+	glfwSwapInterval(1);			// Vsync
 	return (window);
 }
 
@@ -209,7 +215,9 @@ int initGLAD(GLFWwindow* window)
 		printf("Error: Failed to initialize GLAD");
 		return (1);
 	}
-	glViewport(0, 0, SRC_WIDTH, SRC_HEIGHT);
+	int fbWidth, fbHeight;
+	glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
+	glViewport(0, 0, fbWidth, fbHeight);
 	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 	return (0);
 }

@@ -50,7 +50,7 @@ void Chunk::GenMesh(const std::list<Chunk*>& chunks)
 	Chunk* leftChunkNeighbour = NULL; Chunk* rightChunkNeighbour = NULL;
 	Chunk* frontChunkNeighbour = NULL; Chunk* backChunkNeighbour = NULL;
 
-	// find adjacent chunks
+	// find adjacent chunks (maybe use unoredered_map for chunk storage)
 	for (auto& chunk : chunks)
 	{
 		if (chunk->pos == glm::vec3(this->pos.x, this->pos.y + CHUNK_SIZE, this->pos.z))
@@ -66,6 +66,12 @@ void Chunk::GenMesh(const std::list<Chunk*>& chunks)
 		if (chunk->pos == glm::vec3(this->pos.x, this->pos.y, this->pos.z - CHUNK_SIZE))
 			backChunkNeighbour = chunk;
 	}
+
+	// Reserve worst-case capacity: every voxel shows all 6 faces
+	size_t maxVoxels = static_cast<size_t>(CHUNK_SIZE) * CHUNK_SIZE * CHUNK_SIZE;
+	size_t maxFaces = maxVoxels * 6;
+	this->mesh.reserve(maxFaces * VERTICIES_IN_FACE_RAW * ITEMS_IN_VERTEX);
+	this->indices.reserve(maxFaces * VERTICIES_IN_FACE_DRAWN);
 
 	for (int y = 0; y < CHUNK_SIZE; y++)
 	{
@@ -130,16 +136,17 @@ void Chunk::GenBuffers()
 
 void InsertVerteciesToMesh(std::vector<unsigned int> &indices, std::vector<float> &mesh, const Vertex verticies[], size_t verticiesSize, glm::vec3 offset)
 {
-	for (int i = 0; i < verticiesSize; i++)
+	size_t baseVertex = mesh.size() / ITEMS_IN_VERTEX;
+
+	for (size_t i = 0; i < verticiesSize; i++)
 	{
-		mesh.insert(mesh.end(), verticies[i].pos.x + offset.x);
-		mesh.insert(mesh.end(), verticies[i].pos.y + offset.y);
-		mesh.insert(mesh.end(), verticies[i].pos.z + offset.z);
-		mesh.insert(mesh.end(), verticies[i].tex.x);
-		mesh.insert(mesh.end(), verticies[i].tex.y);
+		mesh.push_back(verticies[i].pos.x + offset.x);
+		mesh.push_back(verticies[i].pos.y + offset.y);
+		mesh.push_back(verticies[i].pos.z + offset.z);
+		mesh.push_back(verticies[i].tex.x);
+		mesh.push_back(verticies[i].tex.y);
 	}
 	// gen indices
-	int indiceOffset = (((mesh.size() / ITEMS_IN_VERTEX) / VERTICIES_IN_FACE_RAW) - 1) * VERTICIES_IN_FACE_RAW;
 	for (int j = 0; j < VERTICIES_IN_FACE_DRAWN; j++)
-		indices.insert(indices.end(), indicesFace[j] + indiceOffset);
+		indices.push_back(indicesFace[j] + static_cast<unsigned int>(baseVertex));
 }
